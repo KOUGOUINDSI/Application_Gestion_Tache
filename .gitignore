@@ -1,0 +1,11 @@
+# Dart / Flutter
+.dart_tool/
+build/
+*.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store

@@ -1,0 +1,13 @@
+name: application_gestion_tache
+description: Application de gestion de tâches
+version: 1.0.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  path: ^1.9.0 # Pour la gestion des chemins de fichiers
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.24.0  # Pour les tests unitaires
