@@ -44,3 +44,27 @@ cd application_gestion_tache
 
 # Installer les dépendances
 dart pub get
+
+
+Commandes disponibles :
+============================================================
+  ajouter <titre> <priorite> [dateLimite] [--urgente] [--raison]
+    Ajoute une nouvelle tâche
+    priorite : faible, moyenne, élevée
+    dateLimite : AAAA-MM-JJ (optionnel)
+    --urgente : Marque la tâche comme urgente
+    --raison : Raison de l'urgence (obligatoire si --urgente)
+  lister [--trier: priorite|date]
+    Liste toutes les tâches
+  terminer <id>
+    Marque une tâche comme terminée
+  supprimer <id>
+    Supprime une tâche
+  stats
+    Affiche les statistiques des tâches
+  effacer
+    Supprime toutes les tâches (demande confirmation)
+  aide
+    Affiche ce message d'aide
+  quitter
+    Quitte l'application
