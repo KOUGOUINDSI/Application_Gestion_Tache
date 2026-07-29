@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:application_gestion_tache/exceptions/exceptions_tache.dart';
-import 'package:application_gestion_tache/models/tache.dart';
+import 'package:application_gestion_tache/models/tache_base.dart';
+import 'package:application_gestion_tache/models/tache_standard.dart';
+import 'package:application_gestion_tache/models/tache_factory.dart';
 import 'package:application_gestion_tache/models/tache_urgente.dart';
 import 'package:application_gestion_tache/repositories/repertoire_taches.dart';
 import 'package:application_gestion_tache/services/service_taches.dart';
@@ -52,7 +54,7 @@ void main() {
 
       final json = tacheOriginale.versJson();
       // Utilisation de la factory définie dans la classe Tache
-      final tacheReconstruite = Tache.depuisJson(json);
+      final tacheReconstruite = TacheFactory.depuisJson(json);
 
       expect(tacheReconstruite.id, tacheOriginale.id);
       expect(tacheReconstruite.titre, tacheOriginale.titre);

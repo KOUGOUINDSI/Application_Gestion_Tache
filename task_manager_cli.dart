@@ -4,7 +4,6 @@ import 'models/tache.dart';
 import 'repositories/repertoire_taches.dart';
 import 'services/service_taches.dart';
 
-/// Point d'entrée de l'application CLI
 void main() async {
   final repertoire = RepertoireTaches();
   final service = ServiceTaches(repertoire);
@@ -15,6 +14,7 @@ void main() async {
   print('  ajouter <titre> <priorite> [dateLimite] [--urgente] [--raison]');
   print('    priorite : faible, moyenne, élevée');
   print('    dateLimite : AAAA-MM-JJ (optionnel)');
+  print('    Le titre peut être entre guillemets si il contient des espaces.');
   print('  lister [--trier: priorite|date]');
   print('  terminer <id>');
   print('  supprimer <id>');
@@ -28,9 +28,7 @@ void main() async {
     stdout.write('\n> ');
     final saisie = stdin.readLineSync()?.trim();
 
-    if (saisie == null || saisie.isEmpty) {
-      continue;
-    }
+    if (saisie == null || saisie.isEmpty) continue;
 
     if (saisie.toLowerCase() == 'quitter') {
       print('Au revoir !');
@@ -38,7 +36,8 @@ void main() async {
     }
 
     try {
-      await traiterCommande(saisie, service);
+      final parties = parseArgs(saisie);
+      await traiterCommande(parties, service);
     } on ExceptionTache catch (e) {
       print(e);
     } catch (e) {
@@ -47,9 +46,31 @@ void main() async {
   }
 }
 
-/// Traitement des commandes
-Future<void> traiterCommande(String saisie, ServiceTaches service) async {
-  final parties = saisie.split(' ');
+/// Découpe une ligne en arguments en respectant les guillemets doubles.
+List<String> parseArgs(String ligne) {
+  final args = <String>[];
+  var courant = '';
+  var dansGuillemets = false;
+
+  for (var i = 0; i < ligne.length; i++) {
+    final c = ligne[i];
+    if (c == '"') {
+      dansGuillemets = !dansGuillemets;
+    } else if (c == ' ' && !dansGuillemets) {
+      if (courant.isNotEmpty) {
+        args.add(courant);
+        courant = '';
+      }
+    } else {
+      courant += c;
+    }
+  }
+  if (courant.isNotEmpty) args.add(courant);
+
+  return args;
+}
+
+Future<void> traiterCommande(List<String> parties, ServiceTaches service) async {
   if (parties.isEmpty) return;
 
   final commande = parties[0].toLowerCase();
@@ -81,26 +102,26 @@ Future<void> traiterCommande(String saisie, ServiceTaches service) async {
   }
 }
 
-/// Gestion de la commande "ajouter"
-Future<void> gererAjout(List<String> parties, ServiceTaches service) async {
-  if (parties.length < 3) {
+Future<void> gererAjout(List<String> args, ServiceTaches service) async {
+  if (args.length < 3) {
     print('Utilisation : ajouter <titre> <priorite> [dateLimite] [--urgente] [--raison]');
+    print('   Exemple : ajouter "Acheter du pain" moyenne 2026-07-30');
     return;
   }
 
-  final titre = parties[1];
-  final priorite = parties[2];
+  final titre = args[1];
+  final priorite = args[2];
   String? dateLimite;
   bool estUrgente = false;
   String? raisonUrgence;
 
   int i = 3;
-  while (i < parties.length) {
-    final arg = parties[i];
+  while (i < args.length) {
+    final arg = args[i];
     if (arg == '--urgente') {
       estUrgente = true;
-    } else if (arg == '--raison' && i + 1 < parties.length) {
-      raisonUrgence = parties[i + 1];
+    } else if (arg == '--raison' && i + 1 < args.length) {
+      raisonUrgence = args[i + 1];
       i++;
     } else if (!arg.startsWith('--')) {
       dateLimite = arg;
@@ -119,12 +140,11 @@ Future<void> gererAjout(List<String> parties, ServiceTaches service) async {
   print('Tâche ajoutée avec succès !');
 }
 
-/// Gestion de la commande "lister"
-Future<void> gererListe(List<String> parties, ServiceTaches service) async {
+Future<void> gererListe(List<String> args, ServiceTaches service) async {
   String trierPar = 'priorite';
 
-  if (parties.length >= 3 && parties[1] == '--trier') {
-    trierPar = parties[2].toLowerCase();
+  if (args.length >= 3 && args[1] == '--trier') {
+    trierPar = args[2].toLowerCase();
     if (trierPar != 'priorite' && trierPar != 'date') {
       print('Option de tri invalide. Utilisez "priorite" ou "date".');
       return;
@@ -152,31 +172,28 @@ Future<void> gererListe(List<String> parties, ServiceTaches service) async {
   print('Total : ${taches.length} tâches');
 }
 
-/// Gestion de la commande "terminer"
-Future<void> gererTerminer(List<String> parties, ServiceTaches service) async {
-  if (parties.length < 2) {
+Future<void> gererTerminer(List<String> args, ServiceTaches service) async {
+  if (args.length < 2) {
     print('Utilisation : terminer <id>');
     return;
   }
 
-  final id = parties[1];
+  final id = args[1];
   await service.marquerCompletee(id);
   print('Tâche "$id" marquée comme terminée !');
 }
 
-/// Gestion de la commande "supprimer"
-Future<void> gererSupprimer(List<String> parties, ServiceTaches service) async {
-  if (parties.length < 2) {
+Future<void> gererSupprimer(List<String> args, ServiceTaches service) async {
+  if (args.length < 2) {
     print('Utilisation : supprimer <id>');
     return;
   }
 
-  final id = parties[1];
+  final id = args[1];
   await service.supprimerTache(id);
   print('Tâche "$id" supprimée avec succès !');
 }
 
-/// Gestion de la commande "stats"
 Future<void> gererStats(ServiceTaches service) async {
   final stats = await service.obtenirStatistiques();
 
@@ -187,13 +204,12 @@ Future<void> gererStats(ServiceTaches service) async {
   print('Tâches en attente  : ${stats['enAttente']} ○');
   print('Tâches urgentes    : ${stats['urgentes']}');
   print('\nPar priorité :');
-  print('  Élevée   : ${stats['parPriorite']['elevee']}');
+  print('  Élevée   : ${stats['parPriorite']['élevée']}');
   print('  Moyenne  : ${stats['parPriorite']['moyenne']}');
   print('  Faible   : ${stats['parPriorite']['faible']}');
   print('=' * 40);
 }
 
-/// Gestion de la commande "effacer"
 Future<void> gererEffacer(ServiceTaches service) async {
   final taches = await service.toutRecuperer();
   if (taches.isEmpty) {
@@ -213,7 +229,6 @@ Future<void> gererEffacer(ServiceTaches service) async {
   }
 }
 
-/// Affichage de l'aide
 void afficherAide() {
   print('\n Commandes disponibles :');
   print('=' * 60);
@@ -223,18 +238,31 @@ void afficherAide() {
   print('    dateLimite : AAAA-MM-JJ (optionnel)');
   print('    --urgente : Marque la tâche comme urgente');
   print('    --raison : Raison de l\'urgence (obligatoire si --urgente)');
+  print('    Le titre peut être entre guillemets (ex : "Mon titre avec espaces")');
+  print('    Exemple : ajouter "Acheter du lait" moyenne');
+  print('    Exemple : ajouter "Corriger bug" élevée 2026-07-26 --urgente --raison "Critique"');
+  print('');
   print('  lister [--trier: priorite|date]');
   print('    Liste toutes les tâches');
+  print('    Exemple : lister --trier date');
+  print('');
   print('  terminer <id>');
   print('    Marque une tâche comme terminée');
+  print('    Exemple : terminer abc123');
+  print('');
   print('  supprimer <id>');
   print('    Supprime une tâche');
+  print('    Exemple : supprimer abc123');
+  print('');
   print('  stats');
   print('    Affiche les statistiques des tâches');
+  print('');
   print('  effacer');
   print('    Supprime toutes les tâches (demande confirmation)');
+  print('');
   print('  aide');
   print('    Affiche ce message d\'aide');
+  print('');
   print('  quitter');
   print('    Quitte l\'application');
 }
